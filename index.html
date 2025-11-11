@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Recycling Rewards — Local Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>.ring{transition:width 300ms ease;} .hidden{display:none}</style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+  <div class="max-w-3xl mx-auto p-4 sm:p-8">
+    <header class="mb-6">
+      <h1 class="text-2xl sm:text-3xl font-bold">Recycling Rewards — Local Prototype</h1>
+      <p class="text-sm text-slate-600">Local demo: accounts stored in this browser. Use email+password to register/login.</p>
+    </header>
+
+    <!-- Auth screens -->
+    <div id="authWrap">
+      <div id="loginCard" class="bg-white rounded-2xl shadow p-6 max-w-md mx-auto">
+        <h2 class="text-xl font-semibold mb-3">Sign in</h2>
+        <label class="text-sm">Email</label>
+        <input id="loginEmail" class="w-full rounded-xl border p-2 mt-1 mb-3" placeholder="you@example.com" />
+        <label class="text-sm">Password</label>
+        <input id="loginPass" type="password" class="w-full rounded-xl border p-2 mt-1 mb-4" placeholder="password" />
+        <div class="flex gap-2">
+          <button id="loginBtn" class="rounded-xl bg-slate-900 text-white px-4 py-2">Sign in</button>
+          <button id="showRegBtn" class="rounded-xl border px-4 py-2">Create account</button>
+        </div>
+        <p id="loginMsg" class="mt-3 text-sm text-rose-600"></p>
+      </div>
+
+      <div id="regCard" class="hidden bg-white rounded-2xl shadow p-6 max-w-md mx-auto">
+        <h2 class="text-xl font-semibold mb-3">Create account</h2>
+        <label class="text-sm">Name</label>
+        <input id="regName" class="w-full rounded-xl border p-2 mt-1 mb-3" placeholder="Your name" />
+        <label class="text-sm">Email</label>
+        <input id="regEmail" class="w-full rounded-xl border p-2 mt-1 mb-3" placeholder="you@example.com" />
+        <label class="text-sm">Password</label>
+        <input id="regPass" type="password" class="w-full rounded-xl border p-2 mt-1 mb-4" placeholder="password" />
+        <div class="flex gap-2">
+          <button id="regBtn" class="rounded-xl bg-emerald-600 text-white px-4 py-2">Create</button>
+          <button id="showLoginBtn" class="rounded-xl border px-4 py-2">Back</button>
+        </div>
+        <p id="regMsg" class="mt-3 text-sm text-rose-600"></p>
+      </div>
+    </div>
+
+    <!-- App (hidden until login) -->
+    <div id="app" class="hidden">
+      <nav class="mb-4 flex gap-2">
+        <button class="tabBtn px-3 py-2 rounded-xl bg-slate-100" data-tab="home">Home</button>
+        <button class="tabBtn px-3 py-2 rounded-xl" data-tab="scan">Scan / Enter Code</button>
+        <button class="tabBtn px-3 py-2 rounded-xl" data-tab="account">Account</button>
+        <div class="ml-auto flex items-center gap-2">
+          <span id="userEmail" class="text-sm text-slate-600"></span>
+          <button id="logoutBtn" class="px-3 py-1 rounded-xl border">Logout</button>
+        </div>
+      </nav>
+
+      <section id="homeTab" class="bg-white rounded-2xl shadow p-4 mb-4">
+        <h2 class="text-lg font-semibold mb-2">Home</h2>
+        <p class="text-sm text-slate-600 mb-3">Overview of your redeemed packages and progress.</p>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <div class="flex justify-between text-sm"><span>Plastic</span><span id="plasticPct">0%</span></div>
+            <div class="h-3 bg-slate-200 rounded-full overflow-hidden"><div id="plasticRing" class="h-full bg-emerald-600 ring" style="width:0%"></div></div>
+            <div class="text-xs text-slate-500 mt-1" id="plasticGrams">0 / 1500 g</div>
+          </div>
+          <div>
+            <div class="flex justify-between text-sm"><span>Paper</span><span id="paperPct">0%</span></div>
+            <div class="h-3 bg-slate-200 rounded-full overflow-hidden"><div id="paperRing" class="h-full bg-blue-600 ring" style="width:0%"></div></div>
+            <div class="text-xs text-slate-500 mt-1" id="paperGrams">0 / 2000 g</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <button id="claimBtn" disabled class="rounded-xl bg-slate-300 text-slate-600 px-4 py-2 font-semibold">Claim Pickup (demo)</button>
+          <span id="claimInfo" class="ml-2 text-sm text-slate-500">Unlocks at ≥1.5kg plastic or ≥2.0kg paper or ≥3.0kg mixed.</span>
+        </div>
+        <p id="claimMsg" class="mt-2 text-sm"></p>
+
+        <div class="mt-6">
+          <h3 class="font-semibold mb-2">History</h3>
+          <div class="overflow-x-auto bg-slate-50 p-3 rounded-xl">
+            <table class="min-w-full text-sm">
+              <thead>
+                <tr class="text-left text-slate-600"><th class="py-1 pr-4">Code</th><th class="py-1 pr-4">Plastic (g)</th><th class="py-1 pr-4">Paper (g)</th><th class="py-1 pr-4">Status</th></tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="scanTab" class="hidden bg-white rounded-2xl shadow p-4 mb-4">
+        <h2 class="text-lg font-semibold mb-2">Scan / Enter Code</h2>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="text-sm">Enter code</label>
+            <div class="mt-2 flex gap-2">
+              <input id="codeInput" class="flex-1 rounded-xl border border-slate-300 p-2 uppercase tracking-wider" placeholder="PKG-XXXX-XXXX" />
+              <button id="redeemBtn" class="rounded-xl bg-emerald-600 text-white px-4 py-2">Redeem</button>
+            </div>
+            <p id="redeemMsg" class="mt-2 text-sm"></p>
+          </div>
+
+          <div>
+            <label class="text-sm">Scan from camera (if supported)</label>
+            <div class="mt-2 grid gap-2">
+              <video id="preview" class="w-full rounded-xl bg-black" autoplay muted playsinline style="height:220px;object-fit:cover"></video>
+              <div class="flex gap-2">
+                <button id="startScanBtn" class="rounded-xl border px-3 py-2">Start</button>
+                <button id="stopScanBtn" class="rounded-xl border px-3 py-2">Stop</button>
+              </div>
+              <p id="scanMsg" class="text-sm text-slate-500"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <h4 class="font-medium">Sample codes</h4>
+          <div id="codeList" class="mt-2 grid sm:grid-cols-2 gap-2 font-mono text-xs"></div>
+        </div>
+      </section>
+
+      <section id="accountTab" class="hidden bg-white rounded-2xl shadow p-4 mb-4">
+        <h2 class="text-lg font-semibold mb-2">Account</h2>
+        <p class="text-sm text-slate-600 mb-3">Manage your local account (stored in this browser).</p>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <div>
+            <label class="text-sm">Name</label>
+            <input id="acctName" class="w-full rounded-xl border p-2 mt-1" />
+          </div>
+          <div>
+            <label class="text-sm">Email (read-only)</label>
+            <input id="acctEmail" class="w-full rounded-xl border p-2 mt-1 bg-slate-50" readonly />
+          </div>
+        </div>
+        <div class="mt-3 flex gap-2">
+          <button id="saveAcctBtn" class="rounded-xl bg-slate-900 text-white px-4 py-2">Save</button>
+          <button id="exportBtn" class="rounded-xl border px-4 py-2">Export JSON</button>
+        </div>
+        <p id="acctMsg" class="mt-2 text-sm"></p>
+      </section>
+    </div>
+
+    <footer class="text-xs text-slate-500 mt-6">Note: This prototype stores accounts and data locally in your browser. No server involved.</footer>
+  </div>
+
+  <script>
+    // --- Simple local "auth" and per-user storage ---
+    // WARNING: For demo only. Passwords are stored in localStorage hashed with SHA-256 (client-side). Not secure for real use.
+
+    async function sha256hex(str) {
+      const enc = new TextEncoder();
+      const data = enc.encode(str);
+      const hash = await crypto.subtle.digest('SHA-256', data);
+      const arr = Array.from(new Uint8Array(hash));
+      return arr.map(b => b.toString(16).padStart(2,'0')).join('');
+    }
+
+    const LS_USERS = 'recycle_demo_users_v1';
+    function loadUsers(){ try {return JSON.parse(localStorage.getItem(LS_USERS)||'{}')}catch{return{}} }
+    function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
+
+    function userKey(email){ return 'recycle_user_' + email.toLowerCase(); }
+
+    // Per-user state: { name, email, totals:{plastic_g,paper_g}, redemptions:[] }
+    function loadUserState(email){ try{ return JSON.parse(localStorage.getItem(userKey(email))) || { name:'', email, totals:{plastic_g:0,paper_g:0}, redemptions:[], claimed:false } }catch{return { name:'', email, totals:{plastic_g:0,paper_g:0}, redemptions:[], claimed:false }} }
+    function saveUserState(email, state){ localStorage.setItem(userKey(email), JSON.stringify(state)) }
+
+    // --- Demo codes ---
+    const thresholds = { plastic:1500, paper:2000, mixed:3000 };
+    const codeDB = [
+      { code:'PKG-ABCD-1234', plastic_g:200, paper_g:50 },
+      { code:'PKG-EFGH-5678', plastic_g:120, paper_g:180 },
+      { code:'PKG-IJKL-90MN', plastic_g:350, paper_g:40 },
+      { code:'PKG-OPQR-12ST', plastic_g:80, paper_g:300 },
+      { code:'PKG-UVWX-34YZ', plastic_g:500, paper_g:0 },
+      { code:'PKG-1357-9BDF', plastic_g:60, paper_g:220 },
+      { code:'PKG-ACEG-0248', plastic_g:400, paper_g:120 },
+      { code:'PKG-MNOP-QRST', plastic_g:0, paper_g:600 },
+      { code:'PKG-HIJK-LMNO', plastic_g:250, paper_g:250 },
+      { code:'PKG-PQRS-TUVW', plastic_g:300, paper_g:100 },
+    ];
+
+    // Fill sample list
+    const codeList = document.getElementById('codeList');
+    codeDB.forEach(c=>{ const el = document.createElement('div'); el.className='bg-slate-100 rounded-xl p-2 flex justify-between'; el.innerHTML = `<span>${c.code}</span><span class='text-slate-500'>P:${c.plastic_g}g · Pa:${c.paper_g}g</span>`; codeList.appendChild(el) });
+
+    // --- UI refs ---
+    const authWrap = document.getElementById('authWrap');
+    const loginCard = document.getElementById('loginCard');
+    const regCard = document.getElementById('regCard');
+    const app = document.getElementById('app');
+
+    const loginEmail = document.getElementById('loginEmail');
+    const loginPass = document.getElementById('loginPass');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginMsg = document.getElementById('loginMsg');
+    const showRegBtn = document.getElementById('showRegBtn');
+
+    const regName = document.getElementById('regName');
+    const regEmail = document.getElementById('regEmail');
+    const regPass = document.getElementById('regPass');
+    const regBtn = document.getElementById('regBtn');
+    const regMsg = document.getElementById('regMsg');
+    const showLoginBtn = document.getElementById('showLoginBtn');
+
+    const tabBtns = document.querySelectorAll('.tabBtn');
+    const homeTab = document.getElementById('homeTab');
+    const scanTab = document.getElementById('scanTab');
+    const accountTab = document.getElementById('accountTab');
+
+    const userEmailLabel = document.getElementById('userEmail');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    // Home refs
+    const plasticPct = document.getElementById('plasticPct');
+    const paperPct = document.getElementById('paperPct');
+    const plasticGrams = document.getElementById('plasticGrams');
+    const paperGrams = document.getElementById('paperGrams');
+    const plasticRing = document.getElementById('plasticRing');
+    const paperRing = document.getElementById('paperRing');
+    const claimBtn = document.getElementById('claimBtn');
+    const claimMsg = document.getElementById('claimMsg');
+    const historyBody = document.getElementById('historyBody');
+
+    // Scan refs
+    const codeInput = document.getElementById('codeInput');
+    const redeemBtn = document.getElementById('redeemBtn');
+    const redeemMsg = document.getElementById('redeemMsg');
+    const preview = document.getElementById('preview');
+    const startScanBtn = document.getElementById('startScanBtn');
+    const stopScanBtn = document.getElementById('stopScanBtn');
+    const scanMsg = document.getElementById('scanMsg');
+
+    // Account refs
+    const acctName = document.getElementById('acctName');
+    const acctEmail = document.getElementById('acctEmail');
+    const saveAcctBtn = document.getElementById('saveAcctBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const acctMsg = document.getElementById('acctMsg');
+
+    // State
+    let currentUser = null; // email
+    let currentState = null; // loaded per-user
+
+    // --- Auth UI ---
+    showRegBtn.addEventListener('click', ()=>{ loginCard.classList.add('hidden'); regCard.classList.remove('hidden') })
+    showLoginBtn.addEventListener('click', ()=>{ regCard.classList.add('hidden'); loginCard.classList.remove('hidden') })
+
+    regBtn.addEventListener('click', async ()=>{
+      const email = regEmail.value.trim().toLowerCase();
+      const name = regName.value.trim();
+      const pass = regPass.value;
+      if(!email||!pass||!name){ regMsg.textContent='Fill all fields'; return }
+      const users = loadUsers();
+      if(users[email]){ regMsg.textContent='Account exists. Sign in.'; return }
+      const h = await sha256hex(email+':'+pass);
+      users[email] = { email, name, passHash:h };
+      saveUsers(users);
+      // create blank user state
+      const s = { name, email, totals:{plastic_g:0,paper_g:0}, redemptions:[], claimed:false };
+      saveUserState(email, s);
+      regMsg.textContent = 'Account created. You can sign in.';
+      regName.value=''; regEmail.value=''; regPass.value='';
+      setTimeout(()=>{ regCard.classList.add('hidden'); loginCard.classList.remove('hidden') },800);
+    })
+
+    loginBtn.addEventListener('click', async ()=>{
+      const email = loginEmail.value.trim().toLowerCase();
+      const pass = loginPass.value;
+      if(!email||!pass){ loginMsg.textContent='Enter email & password'; return }
+      const users = loadUsers();
+      const rec = users[email];
+      if(!rec){ loginMsg.textContent='No account found. Create one.'; return }
+      const h = await sha256hex(email+':'+pass);
+      if(h !== rec.passHash){ loginMsg.textContent='Wrong password'; return }
+      // success
+      currentUser = email; currentState = loadUserState(email);
+      enterApp();
+    })
+
+    logoutBtn.addEventListener('click', ()=>{ currentUser=null; currentState=null; app.classList.add('hidden'); authWrap.classList.remove('hidden'); loginMsg.textContent=''; loginEmail.value=''; loginPass.value=''; })
+
+    // --- App helpers ---
+    function enterApp(){
+      authWrap.classList.add('hidden'); app.classList.remove('hidden');
+      userEmailLabel.textContent = currentUser;
+      acctEmail.value = currentUser; acctName.value = currentState.name || '';
+      refreshUI();
+      showTab('home');
+    }
+
+    function refreshUI(){
+      const p = currentState.totals.plastic_g||0; const pa = currentState.totals.paper_g||0; const mixed = p+pa;
+      const pp = (p/thresholds.plastic)*100; const pap = (pa/thresholds.paper)*100;
+      plasticPct.textContent = Math.max(0,Math.min(100,Math.round(pp)))+'%';
+      paperPct.textContent = Math.max(0,Math.min(100,Math.round(pap)))+'%';
+      plasticGrams.textContent = `${p} / ${thresholds.plastic} g`;
+      paperGrams.textContent = `${pa} / ${thresholds.paper} g`;
+      plasticRing.style.width = `${Math.min(100,(p/thresholds.plastic)*100)}%`;
+      paperRing.style.width = `${Math.min(100,(pa/thresholds.paper)*100)}%`;
+      const canClaim = (p>=thresholds.plastic)||(pa>=thresholds.paper)||(mixed>=thresholds.mixed);
+      claimBtn.disabled = !canClaim || currentState.claimed;
+      claimBtn.className = `rounded-xl px-4 py-2 font-semibold ${claimBtn.disabled ? 'bg-slate-300 text-slate-600' : 'bg-purple-600 text-white hover:bg-purple-700'}`;
+      claimMsg.textContent = currentState.claimed ? 'Pickup claimed — demo.' : '';
+
+      // history
+      historyBody.innerHTML='';
+      currentState.redemptions.forEach(r=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="py-1 pr-4">${r.code}</td><td class="py-1 pr-4">${r.plastic_g}</td><td class="py-1 pr-4">${r.paper_g}</td><td class="py-1 pr-4"><span class="px-2 py-0.5 rounded-full text-xs ${r.status==='OK'?'bg-emerald-100 text-emerald-700':'bg-amber-100 text-amber-700'}">${r.status}</span></td>`;
+        historyBody.appendChild(tr);
+      });
+    }
+
+    function showTab(name){ homeTab.classList.add('hidden'); scanTab.classList.add('hidden'); accountTab.classList.add('hidden');
+      tabBtns.forEach(b=>b.classList.remove('bg-slate-100'));
+      document.querySelector(`[data-tab='${name}']`).classList.add('bg-slate-100');
+      if(name==='home') homeTab.classList.remove('hidden');
+      if(name==='scan') scanTab.classList.remove('hidden');
+      if(name==='account'){ accountTab.classList.remove('hidden'); acctName.value = currentState.name || ''; acctEmail.value = currentUser }
+    }
+    tabBtns.forEach(b=>b.addEventListener('click', ()=> showTab(b.dataset.tab)));
+
+    // --- Redeem logic (code lookup only) ---
+    redeemBtn.addEventListener('click', ()=>{ handleRedeem(codeInput.value.trim().toUpperCase()) });
+
+    function handleRedeem(raw){ redeemMsg.textContent=''; if(!raw) return; // already redeemed for this user?
+      if(currentState.redemptions.some(r=>r.code===raw)){ redeemMsg.textContent='Already redeemed for this account.'; redeemMsg.className='text-sm text-amber-700'; return }
+      // lookup
+      const found = codeDB.find(c=>c.code===raw);
+      if(!found){ redeemMsg.textContent='Invalid code.'; redeemMsg.className='text-sm text-rose-600'; return }
+      currentState.totals.plastic_g += found.plastic_g; currentState.totals.paper_g += found.paper_g;
+      currentState.redemptions.push({ code:found.code, plastic_g:found.plastic_g, paper_g:found.paper_g, status:'OK', at:new Date().toISOString() });
+      saveUserState(currentUser, currentState); redeemMsg.textContent = `Credited P:${found.plastic_g}g Pa:${found.paper_g}g`; redeemMsg.className='text-sm text-emerald-700'; codeInput.value=''; refreshUI();
+    }
+
+    claimBtn.addEventListener('click', ()=>{
+      // demo: mark claimed and reset
+      currentState.claimed = true; saveUserState(currentUser, currentState); refreshUI();
+      setTimeout(()=>{ currentState = { name: currentState.name, email: currentState.email, totals:{plastic_g:0,paper_g:0}, redemptions:[], claimed:false }; saveUserState(currentUser, currentState); refreshUI(); },1500);
+    })
+
+    // --- Account actions ---
+    saveAcctBtn.addEventListener('click', ()=>{
+      currentState.name = acctName.value.trim(); saveUserState(currentUser, currentState); acctMsg.textContent='Saved'; setTimeout(()=>acctMsg.textContent='',1200); document.getElementById('userEmail').textContent = currentState.name || currentUser;
+    })
+    exportBtn.addEventListener('click', ()=>{
+      const payload = { ...currentState, exported_at: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(payload,null,2)], { type:'application/json' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `${currentUser.replace(/[@.]/g,'_')}_export.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    })
+
+    // --- Camera scanning (optional): uses BarcodeDetector if available ---
+    let stream = null; let detector = null; let scanInterval = null;
+    async function startCameraScan(){
+      redeemMsg.textContent=''; scanMsg.textContent='';
+      if(!('BarcodeDetector' in window)){
+        scanMsg.textContent = 'BarcodeDetector not supported in this browser. Fallback to manual entry.'; return;
+      }
+      try{
+        detector = new BarcodeDetector({ formats: ['qr_code','code_128','ean_13'] });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        preview.srcObject = stream;
+        scanInterval = setInterval(async ()=>{
+          try{
+            const barcodes = await detector.detect(preview);
+            if(barcodes && barcodes.length){
+              const raw = barcodes[0].rawValue.trim().toUpperCase();
+              scanMsg.textContent = `Detected: ${raw}`;
+              handleRedeem(raw);
+              stopCameraScan();
+            }
+          }catch(e){ /* ignore detection errors */ }
+        },700);
+      }catch(err){ scanMsg.textContent = 'Camera permission denied or no camera.' }
+    }
+    function stopCameraScan(){ if(scanInterval) clearInterval(scanInterval); scanInterval=null; if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } preview.srcObject = null; scanMsg.textContent=''; }
+    startScanBtn.addEventListener('click', startCameraScan); stopScanBtn.addEventListener('click', stopCameraScan);
+
+    // --- On load, check if any user already "logged in" via last session ---
+    // (optional) keep a lastLoggedIn pointer
+    const last = localStorage.getItem('recycle_last_user');
+    if(last){
+      const users = loadUsers();
+      if(users[last]){
+        currentUser = last; currentState = loadUserState(last); enterApp();
+      }
+    }
+
+    // Save last user on successful login
+    (function attachLoginSave(){ const origLogin = loginBtn.onclick; loginBtn.addEventListener('click', ()=>{ if(currentUser) localStorage.setItem('recycle_last_user', currentUser) }); })();
+
+  </script>
+</body>
+</html>
